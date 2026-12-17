@@ -195,6 +195,26 @@
           </div>
         </form>
       </section>
+
+      <aside id="stats-bar" class="stats-bar" aria-label="Your stats" hidden>
+        <div class="stats-items">
+          <div class="stats-item">
+            <span class="stats-label">Best</span>
+            <strong id="stat-best" class="stats-value">&mdash;</strong>
+          </div>
+          <div class="stats-item">
+            <span id="stat-avg-label" class="stats-label">Avg (last 10)</span>
+            <strong id="stat-avg" class="stats-value">&mdash;</strong>
+          </div>
+          <div class="stats-item">
+            <span class="stats-label">Today&rsquo;s daily</span>
+            <strong id="stat-daily" class="stats-value">&mdash;</strong>
+          </div>
+        </div>
+        <button type="button" id="clear-stats-btn" class="btn-link stats-clear">
+          Clear
+        </button>
+      </aside>
     </main>
 
     <section id="game-view" class="game-view" hidden aria-live="off">
@@ -227,6 +247,7 @@
       <div id="result-panel" class="result-panel" hidden>
         <p class="result-score">
           Your final score: <strong id="final-score">0</strong>
+          <span id="new-best-badge" class="new-best-badge" hidden>New best</span>
         </p>
         <div class="result-seed-row">
           <span id="final-seed-label">Seed:</span>
@@ -259,6 +280,8 @@
             Copy result
           </button>
         </div>
+
+        <p id="result-stats" class="result-stats" hidden></p>
       </div>
     </section>
 

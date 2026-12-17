@@ -14,6 +14,7 @@ A minimal [Zetamac](https://arithmetic.zetamac.com)-style arithmetic speed drill
 - **Deterministic seeds:** Defaults to a fresh 6-character random seed (or enter any custom string / click **Random**), powered by `cyrb128` + `sfc32` so the same seed and settings always produce the same sequence across browsers and devices.
 - **Instant auto-advance:** Advances as soon as the exact answer is typed, using a drift-free `Date.now()` timer.
 - **Shareable results & links:** End screen displays your final score, seed, settings summary, and quick buttons to copy the seed, challenge link (`?seed=...` plus any non-default config), or score summary.
+- **Local stats:** Stores your all-time best, rolling last-10 average (default-settings runs only), and first score on today's daily in `localStorage`, with a `New best` badge on the results screen and a one-click `Clear` option.
 
 ## Local development
 

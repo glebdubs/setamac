@@ -2,15 +2,19 @@ import assert from "node:assert/strict";
 import {
   DEFAULT_CONFIG,
   canProduceNegativeAnswer,
+  createEmptyStats,
   createProblemGenerator,
   formatConfigSummary,
   formatResultText,
   generateRandomSeed,
   getDailySeed,
+  getStatsSummary,
   isDefaultConfig,
   isTodayDailySeed,
   normalizeConfig,
   parseStateFromParams,
+  parseStats,
+  recordAttempt,
   serializeStateToParams,
 } from "./engine.js";
 
@@ -228,6 +232,70 @@ function evalDisplayed(text) {
     formatResultText(54, "k7m2p9", DEFAULT_CONFIG),
     "Setamac: 54 | seed: k7m2p9 | 120s"
   );
+}
+
+// 11. Local stats recording, rolling 10-run window, first daily lock, and parsing
+{
+  assert.deepEqual(parseStats(null), createEmptyStats());
+  assert.deepEqual(parseStats("not-json"), createEmptyStats());
+  assert.deepEqual(
+    parseStats(JSON.stringify({ best: -5, recent: [10, "bad", 20], daily: { date: "nope", score: 5 } })),
+    { best: null, recent: [10, 20], daily: null }
+  );
+
+  let s = createEmptyStats();
+
+  // Custom-settings runs do not affect stats
+  const custom = recordAttempt(s, {
+    score: 99,
+    config: { ...DEFAULT_CONFIG, duration: 60 },
+    isDaily: true,
+    dailyDateKey: "2026-12-17",
+  });
+  assert.equal(custom.isNewBest, false);
+  assert.deepEqual(custom.stats, createEmptyStats());
+
+  // First default run sets best without flagging isNewBest, and locks daily score
+  const r1 = recordAttempt(s, {
+    score: 40,
+    config: DEFAULT_CONFIG,
+    isDaily: true,
+    dailyDateKey: "2026-12-17",
+  });
+  assert.equal(r1.isNewBest, false);
+  s = r1.stats;
+  assert.equal(s.best, 40);
+  assert.deepEqual(s.daily, { date: "2026-12-17", score: 40 });
+
+  // Second daily attempt on same day beats best/updates recent, keeps first daily score
+  const r2 = recordAttempt(s, {
+    score: 55,
+    config: DEFAULT_CONFIG,
+    isDaily: true,
+    dailyDateKey: "2026-12-17",
+  });
+  assert.equal(r2.isNewBest, true);
+  s = r2.stats;
+  assert.equal(s.best, 55);
+  assert.deepEqual(s.daily, { date: "2026-12-17", score: 40 });
+
+  // Next day shows dailyScore as null until played
+  const nextDaySummary = getStatsSummary(s, new Date("2026-12-18T00:00:00.000Z"));
+  assert.equal(nextDaySummary.dailyScore, null);
+  assert.equal(nextDaySummary.best, 55);
+  assert.equal(nextDaySummary.average, 47.5);
+  assert.equal(nextDaySummary.recentCount, 2);
+
+  // Rolling window caps at 10 recent runs
+  for (let i = 1; i <= 12; i++) {
+    s = recordAttempt(s, { score: 10 + i, config: DEFAULT_CONFIG }).stats;
+  }
+  assert.equal(s.recent.length, 10);
+  assert.deepEqual(s.recent, [13, 14, 15, 16, 17, 18, 19, 20, 21, 22]);
+  assert.equal(s.best, 55);
+  const summary = getStatsSummary(s, new Date("2026-12-17T12:00:00.000Z"));
+  assert.equal(summary.average, 17.5);
+  assert.equal(summary.dailyScore, 40);
 }
 
 console.log("All engine tests passed.");

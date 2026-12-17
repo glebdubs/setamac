@@ -1,15 +1,22 @@
 import {
   DEFAULT_CONFIG,
+  RECENT_STATS_LIMIT,
+  STATS_STORAGE_KEY,
   canProduceNegativeAnswer,
+  createEmptyStats,
   createProblemGenerator,
   formatConfigSummary,
   formatResultText,
   generateRandomSeed,
+  getDailyDateKey,
   getDailySeed,
+  getStatsSummary,
   isDefaultConfig,
   isTodayDailySeed,
   normalizeConfig,
   parseStateFromParams,
+  parseStats,
+  recordAttempt,
   serializeStateToParams,
 } from "./engine.js";
 
@@ -36,6 +43,12 @@ const el = {
   dailyBtn: document.getElementById("daily-btn"),
   resetDefaultsBtn: document.getElementById("reset-defaults-btn"),
   formError: document.getElementById("form-error"),
+  statsBar: document.getElementById("stats-bar"),
+  statBest: document.getElementById("stat-best"),
+  statAvgLabel: document.getElementById("stat-avg-label"),
+  statAvg: document.getElementById("stat-avg"),
+  statDaily: document.getElementById("stat-daily"),
+  clearStatsBtn: document.getElementById("clear-stats-btn"),
 
   gameView: document.getElementById("game-view"),
   timeLeft: document.getElementById("time-left"),
@@ -48,6 +61,7 @@ const el = {
 
   resultPanel: document.getElementById("result-panel"),
   finalScore: document.getElementById("final-score"),
+  newBestBadge: document.getElementById("new-best-badge"),
   finalSeedLabel: document.getElementById("final-seed-label"),
   finalSeed: document.getElementById("final-seed"),
   dailyBadge: document.getElementById("daily-badge"),
@@ -58,19 +72,78 @@ const el = {
   changeSettingsBtn: document.getElementById("change-settings-btn"),
   copyLinkBtn: document.getElementById("copy-link-btn"),
   copyResultBtn: document.getElementById("copy-result-btn"),
+  resultStats: document.getElementById("result-stats"),
 };
 
 const state = {
   active: false,
   isDaily: false,
+  dailyDateKey: null,
   config: { ...DEFAULT_CONFIG },
   seed: "",
   score: 0,
+  stats: createEmptyStats(),
   currentProblem: null,
   nextProblem: null,
   endTimeMs: 0,
   timerId: null,
 };
+
+function loadStats() {
+  try {
+    return parseStats(window.localStorage.getItem(STATS_STORAGE_KEY));
+  } catch {
+    return createEmptyStats();
+  }
+}
+
+function saveStats(stats) {
+  try {
+    window.localStorage.setItem(STATS_STORAGE_KEY, JSON.stringify(stats));
+  } catch {
+    // Ignore storage quota / privacy mode errors
+  }
+}
+
+function formatAvgLabel(count) {
+  if (count === 0 || count >= RECENT_STATS_LIMIT) {
+    return `Avg (last ${RECENT_STATS_LIMIT})`;
+  }
+  return `Avg (${count})`;
+}
+
+function renderSetupStats() {
+  const summary = getStatsSummary(state.stats);
+  const hasAny = summary.best !== null || summary.dailyScore !== null;
+  el.statsBar.hidden = !hasAny;
+  if (!hasAny) return;
+
+  el.statBest.textContent = summary.best === null ? "\u2014" : String(summary.best);
+  el.statAvgLabel.textContent = formatAvgLabel(summary.recentCount);
+  el.statAvg.textContent = summary.average === null ? "\u2014" : String(summary.average);
+  el.statDaily.textContent =
+    summary.dailyScore === null ? "\u2014" : String(summary.dailyScore);
+}
+
+function renderResultStats() {
+  const summary = getStatsSummary(state.stats);
+  const parts = [];
+  if (summary.best !== null) parts.push(`Best: ${summary.best}`);
+  if (summary.average !== null) {
+    parts.push(`${formatAvgLabel(summary.recentCount)}: ${summary.average}`);
+  }
+  if (summary.dailyScore !== null) {
+    parts.push(`Today\u2019s daily: ${summary.dailyScore}`);
+  }
+
+  if (parts.length === 0) {
+    el.resultStats.textContent = "";
+    el.resultStats.hidden = true;
+  } else {
+    el.resultStats.textContent = parts.join(" \u00b7 ");
+    el.resultStats.hidden = false;
+  }
+}
 
 function readFormRaw() {
   return {
@@ -167,13 +240,14 @@ function tick() {
   }
 }
 
-function startGame(config, rawSeed, { isDaily = null } = {}) {
+function startGame(config, rawSeed, { isDaily = null, dailyDateKey = null } = {}) {
   stopTimer();
 
   const seed = rawSeed.trim() || generateRandomSeed();
   state.config = config;
   state.seed = seed;
   state.isDaily = isDaily === null ? isTodayDailySeed(seed) : Boolean(isDaily);
+  state.dailyDateKey = state.isDaily ? dailyDateKey || getDailyDateKey() : null;
   state.score = 0;
   state.active = true;
   state.nextProblem = createProblemGenerator(config, seed);
@@ -211,11 +285,22 @@ function finishGame() {
   el.timeLeft.textContent = "0";
   el.problemBanner.hidden = true;
 
+  const recorded = recordAttempt(state.stats, {
+    score: state.score,
+    config: state.config,
+    isDaily: state.isDaily,
+    dailyDateKey: state.dailyDateKey,
+  });
+  state.stats = recorded.stats;
+  saveStats(state.stats);
+
   el.finalScore.textContent = String(state.score);
+  el.newBestBadge.hidden = !recorded.isNewBest;
   el.finalSeedLabel.textContent = "Seed:";
   el.finalSeed.textContent = state.seed;
   el.dailyBadge.hidden = !state.isDaily;
   el.finalSummary.textContent = formatConfigSummary(state.config);
+  renderResultStats();
   el.resultPanel.hidden = false;
 }
 
@@ -225,6 +310,7 @@ function showSetup() {
   el.gameView.hidden = true;
   el.setupView.hidden = false;
   syncSetupUi();
+  renderSetupStats();
   setFormError("");
 }
 
@@ -292,6 +378,17 @@ el.resetDefaultsBtn.addEventListener("click", () => {
   setFormError("");
 });
 
+el.clearStatsBtn.addEventListener("click", () => {
+  if (!window.confirm("Clear your saved local stats?")) return;
+  state.stats = createEmptyStats();
+  try {
+    window.localStorage.removeItem(STATS_STORAGE_KEY);
+  } catch {
+    // Ignore storage errors
+  }
+  renderSetupStats();
+});
+
 el.setupForm.addEventListener("submit", (event) => {
   event.preventDefault();
   const normalized = normalizeConfig(readFormRaw());
@@ -319,7 +416,10 @@ el.answerInput.addEventListener("keydown", (event) => {
 });
 
 el.tryAgainBtn.addEventListener("click", () => {
-  startGame(state.config, state.seed, { isDaily: state.isDaily });
+  startGame(state.config, state.seed, {
+    isDaily: state.isDaily,
+    dailyDateKey: state.dailyDateKey,
+  });
 });
 
 el.newSeedBtn.addEventListener("click", () => {
@@ -345,8 +445,10 @@ el.copyResultBtn.addEventListener("click", () => {
   copyText(text, el.copyResultBtn, "Result copied!");
 });
 
-// Initialize from URL query parameters, defaulting to a random seed
+// Initialize saved stats and URL query parameters (defaulting to a random seed)
+state.stats = loadStats();
 const initial = parseStateFromParams(window.location.search);
 state.config = initial.config;
 state.seed = initial.seed || generateRandomSeed();
 writeForm(state.config, state.seed);
+renderSetupStats();

@@ -20,6 +20,9 @@ export const MIN_BOUND = -1000000;
 export const MAX_BOUND = 1000000;
 
 const SEED_ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789";
+const DATE_KEY_RE = /^\d{4}-\d{2}-\d{2}$/;
+export const STATS_STORAGE_KEY = "setamac.stats.v1";
+export const RECENT_STATS_LIMIT = 10;
 
 /**
  * Returns the UTC calendar-day key (YYYY-MM-DD).
@@ -409,4 +412,88 @@ export function formatResultText(score, seed, config, { isDaily = false } = {}) 
   }
   const suffix = isDefault ? `${config.duration}s` : formatConfigSummary(config);
   return `Setamac: ${score} | seed: ${seed} | ${suffix}`;
+}
+
+function isNonNegativeInt(value) {
+  return typeof value === "number" && Number.isInteger(value) && value >= 0;
+}
+
+export function createEmptyStats() {
+  return { best: null, recent: [], daily: null };
+}
+
+/**
+ * Safely parses and validates serialized stats JSON from localStorage.
+ */
+export function parseStats(raw) {
+  if (!raw || typeof raw !== "string") return createEmptyStats();
+  try {
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object") return createEmptyStats();
+
+    const best = isNonNegativeInt(parsed.best) ? parsed.best : null;
+    const recent = Array.isArray(parsed.recent)
+      ? parsed.recent.filter(isNonNegativeInt).slice(-RECENT_STATS_LIMIT)
+      : [];
+    const daily =
+      parsed.daily &&
+      typeof parsed.daily === "object" &&
+      typeof parsed.daily.date === "string" &&
+      DATE_KEY_RE.test(parsed.daily.date) &&
+      isNonNegativeInt(parsed.daily.score)
+        ? { date: parsed.daily.date, score: parsed.daily.score }
+        : null;
+
+    return { best, recent, daily };
+  } catch {
+    return createEmptyStats();
+  }
+}
+
+/**
+ * Records a completed attempt. Only default-settings runs count toward
+ * all-time best, the rolling 10-run average, and the first daily score.
+ */
+export function recordAttempt(stats, { score, config, isDaily = false, dailyDateKey = null }) {
+  if (!isDefaultConfig(config) || !isNonNegativeInt(score)) {
+    return { stats, isNewBest: false };
+  }
+
+  const recent = [...stats.recent, score].slice(-RECENT_STATS_LIMIT);
+  const isNewBest = stats.best !== null && score > stats.best;
+  const best = stats.best === null || score > stats.best ? score : stats.best;
+
+  let daily = stats.daily;
+  if (isDaily) {
+    const dateKey = dailyDateKey || getDailyDateKey();
+    if (!daily || daily.date !== dateKey) {
+      daily = { date: dateKey, score };
+    }
+  }
+
+  return {
+    stats: { best, recent, daily },
+    isNewBest,
+  };
+}
+
+/**
+ * Computes display values from saved stats for the given date (UTC).
+ */
+export function getStatsSummary(stats, date = new Date()) {
+  const dateKey = getDailyDateKey(date);
+  const recentCount = stats.recent.length;
+  const average =
+    recentCount > 0
+      ? Number((stats.recent.reduce((sum, n) => sum + n, 0) / recentCount).toFixed(1))
+      : null;
+  const dailyScore =
+    stats.daily && stats.daily.date === dateKey ? stats.daily.score : null;
+
+  return {
+    best: stats.best,
+    average,
+    recentCount,
+    dailyScore,
+  };
 }

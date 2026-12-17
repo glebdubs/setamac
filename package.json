@@ -1,0 +1,10 @@
+{
+  "name": "setamac",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Minimal Zetamac-style arithmetic drill with deterministic seeds.",
+  "scripts": {
+    "test": "node engine.test.js"
+  }
+}

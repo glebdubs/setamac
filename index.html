@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Setamac — Arithmetic Game</title>
+    <meta
+      name="description"
+      content="Minimal Zetamac-style arithmetic speed drill with deterministic seeds for competing with friends."
+    />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main id="setup-view" class="setup-view">
+      <section class="setup-card" aria-labelledby="app-title">
+        <h1 id="app-title">Setamac</h1>
+        <p class="intro">
+          The Arithmetic Game is a fast-paced speed drill where you solve as many
+          arithmetic problems as you can. Enter a seed to compete on the exact
+          same sequence of problems.
+        </p>
+
+        <form id="setup-form" novalidate>
+          <dl class="ops-list">
+            <dt>
+              <label class="op-label">
+                <input type="checkbox" id="op-add" name="add" checked />
+                Addition
+              </label>
+            </dt>
+            <dd id="add-range-row" class="op-detail">
+              Range:
+              <span class="range-group">
+                (<input
+                  type="text"
+                  inputmode="numeric"
+                  class="range-input"
+                  id="add-left-min"
+                  name="addLeftMin"
+                  value="2"
+                  aria-label="Addition first number minimum"
+                />
+                to
+                <input
+                  type="text"
+                  inputmode="numeric"
+                  class="range-input"
+                  id="add-left-max"
+                  name="addLeftMax"
+                  value="100"
+                  aria-label="Addition first number maximum"
+                />)
+                +
+                (<input
+                  type="text"
+                  inputmode="numeric"
+                  class="range-input"
+                  id="add-right-min"
+                  name="addRightMin"
+                  value="2"
+                  aria-label="Addition second number minimum"
+                />
+                to
+                <input
+                  type="text"
+                  inputmode="numeric"
+                  class="range-input"
+                  id="add-right-max"
+                  name="addRightMax"
+                  value="100"
+                  aria-label="Addition second number maximum"
+                />)
+              </span>
+            </dd>
+
+            <dt>
+              <label class="op-label">
+                <input type="checkbox" id="op-sub" name="sub" checked />
+                Subtraction
+              </label>
+            </dt>
+            <dd class="op-detail muted">Addition problems in reverse.</dd>
+
+            <dt>
+              <label class="op-label">
+                <input type="checkbox" id="op-mul" name="mul" checked />
+                Multiplication
+              </label>
+            </dt>
+            <dd id="mul-range-row" class="op-detail">
+              Range:
+              <span class="range-group">
+                (<input
+                  type="text"
+                  inputmode="numeric"
+                  class="range-input"
+                  id="mul-left-min"
+                  name="mulLeftMin"
+                  value="2"
+                  aria-label="Multiplication first number minimum"
+                />
+                to
+                <input
+                  type="text"
+                  inputmode="numeric"
+                  class="range-input"
+                  id="mul-left-max"
+                  name="mulLeftMax"
+                  value="12"
+                  aria-label="Multiplication first number maximum"
+                />)
+                &times;
+                (<input
+                  type="text"
+                  inputmode="numeric"
+                  class="range-input"
+                  id="mul-right-min"
+                  name="mulRightMin"
+                  value="2"
+                  aria-label="Multiplication second number minimum"
+                />
+                to
+                <input
+                  type="text"
+                  inputmode="numeric"
+                  class="range-input"
+                  id="mul-right-max"
+                  name="mulRightMax"
+                  value="100"
+                  aria-label="Multiplication second number maximum"
+                />)
+              </span>
+            </dd>
+
+            <dt>
+              <label class="op-label">
+                <input type="checkbox" id="op-div" name="div" checked />
+                Division
+              </label>
+            </dt>
+            <dd class="op-detail muted">Multiplication problems in reverse.</dd>
+          </dl>
+
+          <div class="meta-fields">
+            <div class="field-row">
+              <label for="duration-select">Duration:</label>
+              <select id="duration-select" name="duration">
+                <option value="30">30 seconds</option>
+                <option value="60">60 seconds</option>
+                <option value="120" selected>120 seconds</option>
+                <option value="300">300 seconds</option>
+                <option value="600">600 seconds</option>
+              </select>
+            </div>
+
+            <div class="field-row">
+              <label for="seed-input">Seed:</label>
+              <div class="seed-control">
+                <input
+                  type="text"
+                  id="seed-input"
+                  name="seed"
+                  maxlength="64"
+                  placeholder="Leave blank for random"
+                  autocomplete="off"
+                  autocorrect="off"
+                  autocapitalize="off"
+                  spellcheck="false"
+                />
+                <button type="button" id="random-seed-btn" class="btn-secondary">
+                  Random
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <p id="form-error" class="form-error" role="alert" hidden></p>
+
+          <div class="form-actions">
+            <button
+              type="button"
+              id="reset-defaults-btn"
+              class="btn-link"
+              hidden
+            >
+              Reset defaults
+            </button>
+            <button type="submit" id="start-btn" class="btn-primary">
+              Start
+            </button>
+          </div>
+        </form>
+      </section>
+    </main>
+
+    <section id="game-view" class="game-view" hidden aria-live="off">
+      <header class="game-bar">
+        <div class="stat">Seconds left: <span id="time-left">120</span></div>
+        <div class="stat stat-seed" aria-label="Current seed">
+          Seed: <code id="live-seed"></code>
+        </div>
+        <div class="stat">Score: <span id="score">0</span></div>
+      </header>
+
+      <div id="problem-banner" class="problem-banner">
+        <div class="problem-inner">
+          <span id="problem-text" class="problem-text"></span>
+          <span class="problem-eq" aria-hidden="true">=</span>
+          <input
+            type="text"
+            id="answer-input"
+            class="answer-input"
+            inputmode="numeric"
+            autocomplete="off"
+            autocorrect="off"
+            autocapitalize="off"
+            spellcheck="false"
+            aria-label="Answer"
+          />
+        </div>
+      </div>
+
+      <div id="result-panel" class="result-panel" hidden>
+        <p class="result-score">
+          Your final score: <strong id="final-score">0</strong>
+        </p>
+        <div class="result-seed-row">
+          <span>Seed:</span>
+          <code id="final-seed" class="seed-badge"></code>
+          <button type="button" id="copy-seed-btn" class="btn-inline">
+            Copy
+          </button>
+        </div>
+        <p id="final-summary" class="result-summary"></p>
+
+        <div class="result-actions">
+          <button type="button" id="try-again-btn" class="btn-primary">
+            Try again
+          </button>
+          <button type="button" id="new-seed-btn" class="btn-secondary">
+            New seed
+          </button>
+          <button type="button" id="change-settings-btn" class="btn-link">
+            Change settings
+          </button>
+        </div>
+
+        <div class="result-share">
+          <button type="button" id="copy-link-btn" class="btn-link">
+            Copy challenge link
+          </button>
+          <span class="dot" aria-hidden="true">&middot;</span>
+          <button type="button" id="copy-result-btn" class="btn-link">
+            Copy result
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>

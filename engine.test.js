@@ -4,8 +4,12 @@ import {
   canProduceNegativeAnswer,
   createProblemGenerator,
   formatConfigSummary,
+  formatResultText,
   generateRandomSeed,
+  getDailySeed,
+  isDailySeedFormat,
   isDefaultConfig,
+  isTodayDailySeed,
   normalizeConfig,
   parseStateFromParams,
   serializeStateToParams,
@@ -184,6 +188,38 @@ function evalDisplayed(text) {
   assert.equal(formatConfigSummary(DEFAULT_CONFIG), "120 seconds \u00b7 Default settings");
   assert.ok(
     formatConfigSummary({ ...DEFAULT_CONFIG, duration: 60, sub: false, div: false }).includes("60s")
+  );
+}
+
+// 10. Daily seed generation, UTC rollover, and result formatting
+{
+  const beforeMidnight = new Date("2026-12-17T23:59:59.999Z");
+  const afterMidnight = new Date("2026-12-18T00:00:00.000Z");
+  assert.equal(getDailySeed(beforeMidnight), "2026-12-17");
+  assert.equal(getDailySeed(afterMidnight), "2026-12-18");
+  assert.equal(isDailySeedFormat("2026-12-17"), true);
+  assert.equal(isDailySeedFormat("k7m2p9"), false);
+  assert.equal(isTodayDailySeed("2026-12-17", beforeMidnight), true);
+  assert.equal(isTodayDailySeed("2026-12-17", afterMidnight), false);
+
+  const g1 = createProblemGenerator(DEFAULT_CONFIG, getDailySeed(beforeMidnight));
+  const g2 = createProblemGenerator(DEFAULT_CONFIG, getDailySeed(afterMidnight));
+  assert.notDeepEqual(
+    Array.from({ length: 20 }, () => g1().text),
+    Array.from({ length: 20 }, () => g2().text)
+  );
+
+  assert.equal(
+    formatResultText(54, "2026-12-17", DEFAULT_CONFIG),
+    "Setamac Daily 2026-12-17: 54"
+  );
+  assert.equal(
+    formatResultText(40, "2026-12-17", { ...DEFAULT_CONFIG, duration: 60 }),
+    "Setamac Daily 2026-12-17: 40 (60s \u00b7 + \u2013 \u00d7 \u00f7)"
+  );
+  assert.equal(
+    formatResultText(54, "k7m2p9", DEFAULT_CONFIG),
+    "Setamac: 54 | seed: k7m2p9 | 120s"
   );
 }
 

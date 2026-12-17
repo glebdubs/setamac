@@ -17,8 +17,8 @@
         <h1 id="app-title">Setamac</h1>
         <p class="intro">
           The Arithmetic Game is a fast-paced speed drill where you solve as many
-          arithmetic problems as you can. Enter a seed to compete on the exact
-          same sequence of problems.
+          arithmetic problems as you can. Play today&rsquo;s shared daily seed,
+          or enter any seed to compete on the exact same problems.
         </p>
 
         <form id="setup-form" novalidate>
@@ -154,23 +154,29 @@
               </select>
             </div>
 
-            <div class="field-row">
+            <div class="field-row field-row-top">
               <label for="seed-input">Seed:</label>
-              <div class="seed-control">
-                <input
-                  type="text"
-                  id="seed-input"
-                  name="seed"
-                  maxlength="64"
-                  placeholder="Leave blank for random"
-                  autocomplete="off"
-                  autocorrect="off"
-                  autocapitalize="off"
-                  spellcheck="false"
-                />
-                <button type="button" id="random-seed-btn" class="btn-secondary">
-                  Random
-                </button>
+              <div class="seed-stack">
+                <div class="seed-control">
+                  <input
+                    type="text"
+                    id="seed-input"
+                    name="seed"
+                    maxlength="64"
+                    placeholder="Leave blank for random"
+                    autocomplete="off"
+                    autocorrect="off"
+                    autocapitalize="off"
+                    spellcheck="false"
+                  />
+                  <button type="button" id="daily-seed-btn" class="btn-secondary">
+                    Today
+                  </button>
+                  <button type="button" id="random-seed-btn" class="btn-secondary">
+                    Random
+                  </button>
+                </div>
+                <p id="seed-hint" class="seed-hint"></p>
               </div>
             </div>
           </div>
@@ -198,7 +204,7 @@
       <header class="game-bar">
         <div class="stat">Seconds left: <span id="time-left">120</span></div>
         <div class="stat stat-seed" aria-label="Current seed">
-          Seed: <code id="live-seed"></code>
+          <span id="live-seed-label">Seed:</span> <code id="live-seed"></code>
         </div>
         <div class="stat">Score: <span id="score">0</span></div>
       </header>
@@ -226,8 +232,9 @@
           Your final score: <strong id="final-score">0</strong>
         </p>
         <div class="result-seed-row">
-          <span>Seed:</span>
+          <span id="final-seed-label">Seed:</span>
           <code id="final-seed" class="seed-badge"></code>
+          <span id="daily-badge" class="daily-badge" hidden>Daily</span>
           <button type="button" id="copy-seed-btn" class="btn-inline">
             Copy
           </button>

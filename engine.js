@@ -20,6 +20,25 @@ export const MIN_BOUND = -1000000;
 export const MAX_BOUND = 1000000;
 
 const SEED_ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789";
+const DAILY_SEED_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * Returns the UTC calendar-day seed (YYYY-MM-DD) shared by all visitors.
+ */
+export function getDailySeed(date = new Date()) {
+  const year = date.getUTCFullYear();
+  const month = String(date.getUTCMonth() + 1).padStart(2, "0");
+  const day = String(date.getUTCDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+export function isDailySeedFormat(seed) {
+  return DAILY_SEED_RE.test(String(seed));
+}
+
+export function isTodayDailySeed(seed, date = new Date()) {
+  return seed === getDailySeed(date);
+}
 
 /**
  * Generates a short, readable, unambiguous random seed using Web Crypto
@@ -369,4 +388,18 @@ export function formatConfigSummary(config) {
   }
 
   return parts.join(" \u00b7 ");
+}
+
+/**
+ * Formats a compact shareable result line for copying to chat.
+ */
+export function formatResultText(score, seed, config) {
+  const isDefault = isDefaultConfig(config);
+  if (isDailySeedFormat(seed)) {
+    return isDefault
+      ? `Setamac Daily ${seed}: ${score}`
+      : `Setamac Daily ${seed}: ${score} (${formatConfigSummary(config)})`;
+  }
+  const suffix = isDefault ? `${config.duration}s` : formatConfigSummary(config);
+  return `Setamac: ${score} | seed: ${seed} | ${suffix}`;
 }

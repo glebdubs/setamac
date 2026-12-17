@@ -6,7 +6,6 @@ import {
   formatResultText,
   generateRandomSeed,
   getDailySeed,
-  isDailySeedFormat,
   isDefaultConfig,
   isTodayDailySeed,
   normalizeConfig,
@@ -33,9 +32,8 @@ const el = {
   mulRightMax: document.getElementById("mul-right-max"),
   durationSelect: document.getElementById("duration-select"),
   seedInput: document.getElementById("seed-input"),
-  seedHint: document.getElementById("seed-hint"),
-  dailySeedBtn: document.getElementById("daily-seed-btn"),
   randomSeedBtn: document.getElementById("random-seed-btn"),
+  dailyBtn: document.getElementById("daily-btn"),
   resetDefaultsBtn: document.getElementById("reset-defaults-btn"),
   formError: document.getElementById("form-error"),
 
@@ -64,7 +62,7 @@ const el = {
 
 const state = {
   active: false,
-  usingAutoDaily: false,
+  isDaily: false,
   config: { ...DEFAULT_CONFIG },
   seed: "",
   score: 0,
@@ -119,18 +117,6 @@ function syncSetupUi() {
   const normalized = normalizeConfig(readFormRaw());
   const matchesDefaults = normalized.ok && isDefaultConfig(normalized.config);
   el.resetDefaultsBtn.hidden = matchesDefaults;
-
-  const trimmedSeed = el.seedInput.value.trim();
-  const isToday = isTodayDailySeed(trimmedSeed);
-  el.dailySeedBtn.disabled = isToday;
-
-  if (isToday) {
-    el.seedHint.textContent = "Today\u2019s daily seed \u00b7 resets 00:00 UTC.";
-  } else if (isDailySeedFormat(trimmedSeed)) {
-    el.seedHint.textContent = `Daily seed for ${trimmedSeed} (UTC).`;
-  } else {
-    el.seedHint.textContent = "Same seed + settings = same problems.";
-  }
 }
 
 function setFormError(message) {
@@ -181,13 +167,13 @@ function tick() {
   }
 }
 
-function startGame(config, rawSeed) {
+function startGame(config, rawSeed, { isDaily = null } = {}) {
   stopTimer();
 
   const seed = rawSeed.trim() || generateRandomSeed();
   state.config = config;
   state.seed = seed;
-  state.usingAutoDaily = isTodayDailySeed(seed);
+  state.isDaily = isDaily === null ? isTodayDailySeed(seed) : Boolean(isDaily);
   state.score = 0;
   state.active = true;
   state.nextProblem = createProblemGenerator(config, seed);
@@ -198,7 +184,7 @@ function startGame(config, rawSeed) {
 
   el.timeLeft.textContent = String(config.duration);
   el.score.textContent = "0";
-  el.liveSeedLabel.textContent = isDailySeedFormat(seed) ? "Daily:" : "Seed:";
+  el.liveSeedLabel.textContent = state.isDaily ? "Daily:" : "Seed:";
   el.liveSeed.textContent = seed;
   el.answerInput.setAttribute(
     "inputmode",
@@ -228,7 +214,7 @@ function finishGame() {
   el.finalScore.textContent = String(state.score);
   el.finalSeedLabel.textContent = "Seed:";
   el.finalSeed.textContent = state.seed;
-  el.dailyBadge.hidden = !isDailySeedFormat(state.seed);
+  el.dailyBadge.hidden = !state.isDaily;
   el.finalSummary.textContent = formatConfigSummary(state.config);
   el.resultPanel.hidden = false;
 }
@@ -290,22 +276,15 @@ el.setupForm.addEventListener("change", () => {
   syncSetupUi();
 });
 
-el.seedInput.addEventListener("input", () => {
-  state.usingAutoDaily = isTodayDailySeed(el.seedInput.value.trim());
-});
-
-el.dailySeedBtn.addEventListener("click", () => {
-  el.seedInput.value = getDailySeed();
-  state.usingAutoDaily = true;
-  syncSetupUi();
-});
-
 el.randomSeedBtn.addEventListener("click", () => {
   el.seedInput.value = generateRandomSeed();
-  state.usingAutoDaily = false;
-  syncSetupUi();
   el.seedInput.focus();
   el.seedInput.select();
+});
+
+el.dailyBtn.addEventListener("click", () => {
+  setFormError("");
+  startGame({ ...DEFAULT_CONFIG }, getDailySeed(), { isDaily: true });
 });
 
 el.resetDefaultsBtn.addEventListener("click", () => {
@@ -340,12 +319,11 @@ el.answerInput.addEventListener("keydown", (event) => {
 });
 
 el.tryAgainBtn.addEventListener("click", () => {
-  startGame(state.config, state.seed);
+  startGame(state.config, state.seed, { isDaily: state.isDaily });
 });
 
 el.newSeedBtn.addEventListener("click", () => {
-  state.usingAutoDaily = false;
-  startGame(state.config, generateRandomSeed());
+  startGame(state.config, generateRandomSeed(), { isDaily: false });
 });
 
 el.changeSettingsBtn.addEventListener("click", () => {
@@ -361,27 +339,14 @@ el.copyLinkBtn.addEventListener("click", () => {
 });
 
 el.copyResultBtn.addEventListener("click", () => {
-  const text = formatResultText(state.score, state.seed, state.config);
+  const text = formatResultText(state.score, state.seed, state.config, {
+    isDaily: state.isDaily,
+  });
   copyText(text, el.copyResultBtn, "Result copied!");
 });
 
-document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState !== "visible") return;
-  if (state.active || el.setupView.hidden) return;
-  if (state.usingAutoDaily) {
-    el.seedInput.value = getDailySeed();
-  }
-  syncSetupUi();
-});
-
-// Initialize from URL query parameters, defaulting to today's UTC daily seed
+// Initialize from URL query parameters, defaulting to a random seed
 const initial = parseStateFromParams(window.location.search);
 state.config = initial.config;
-if (initial.seed) {
-  state.seed = initial.seed;
-  state.usingAutoDaily = isTodayDailySeed(initial.seed);
-} else {
-  state.seed = getDailySeed();
-  state.usingAutoDaily = true;
-}
+state.seed = initial.seed || generateRandomSeed();
 writeForm(state.config, state.seed);

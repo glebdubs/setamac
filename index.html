@@ -154,29 +154,23 @@
               </select>
             </div>
 
-            <div class="field-row field-row-top">
+            <div class="field-row">
               <label for="seed-input">Seed:</label>
-              <div class="seed-stack">
-                <div class="seed-control">
-                  <input
-                    type="text"
-                    id="seed-input"
-                    name="seed"
-                    maxlength="64"
-                    placeholder="Leave blank for random"
-                    autocomplete="off"
-                    autocorrect="off"
-                    autocapitalize="off"
-                    spellcheck="false"
-                  />
-                  <button type="button" id="daily-seed-btn" class="btn-secondary">
-                    Today
-                  </button>
-                  <button type="button" id="random-seed-btn" class="btn-secondary">
-                    Random
-                  </button>
-                </div>
-                <p id="seed-hint" class="seed-hint"></p>
+              <div class="seed-control">
+                <input
+                  type="text"
+                  id="seed-input"
+                  name="seed"
+                  maxlength="64"
+                  placeholder="Enter a seed"
+                  autocomplete="off"
+                  autocorrect="off"
+                  autocapitalize="off"
+                  spellcheck="false"
+                />
+                <button type="button" id="random-seed-btn" class="btn-secondary">
+                  Random
+                </button>
               </div>
             </div>
           </div>
@@ -187,10 +181,13 @@
             <button
               type="button"
               id="reset-defaults-btn"
-              class="btn-link"
+              class="btn-link btn-reset"
               hidden
             >
               Reset defaults
+            </button>
+            <button type="button" id="daily-btn" class="btn-secondary">
+              Daily
             </button>
             <button type="submit" id="start-btn" class="btn-primary">
               Start

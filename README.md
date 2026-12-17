@@ -10,8 +10,8 @@ A minimal [Zetamac](https://arithmetic.zetamac.com)-style arithmetic speed drill
   - **Multiplication:** `(2 to 12) × (2 to 100)`
   - **Division:** Multiplication problems in reverse
   - **Duration:** 30, 60, **120** (default), 300, or 600 seconds
-- **Daily seed:** Defaults to today's UTC date (`YYYY-MM-DD`, resetting at `00:00 UTC`) so every visitor gets the exact same daily challenge. Use **Today** to return to it or **Random** (or enter any custom string) for a separate seed.
-- **Deterministic seeds:** Powered by `cyrb128` + `sfc32` so the same seed and settings always produce the same sequence across browsers and devices.
+- **Daily mode:** Click **Daily** to jump straight into today's shared standard run (default settings, using a deterministic obscured 6-character code hashed from the UTC date, resetting at `00:00 UTC`).
+- **Deterministic seeds:** Defaults to a fresh 6-character random seed (or enter any custom string / click **Random**), powered by `cyrb128` + `sfc32` so the same seed and settings always produce the same sequence across browsers and devices.
 - **Instant auto-advance:** Advances as soon as the exact answer is typed, using a drift-free `Date.now()` timer.
 - **Shareable results & links:** End screen displays your final score, seed, settings summary, and quick buttons to copy the seed, challenge link (`?seed=...` plus any non-default config), or score summary.
 

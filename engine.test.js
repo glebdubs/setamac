@@ -7,7 +7,6 @@ import {
   formatResultText,
   generateRandomSeed,
   getDailySeed,
-  isDailySeedFormat,
   isDefaultConfig,
   isTodayDailySeed,
   normalizeConfig,
@@ -191,31 +190,39 @@ function evalDisplayed(text) {
   );
 }
 
-// 10. Daily seed generation, UTC rollover, and result formatting
+// 10. Obscured daily seed generation, UTC rollover, and result formatting
 {
+  const morning = new Date("2026-12-17T01:00:00.000Z");
   const beforeMidnight = new Date("2026-12-17T23:59:59.999Z");
   const afterMidnight = new Date("2026-12-18T00:00:00.000Z");
-  assert.equal(getDailySeed(beforeMidnight), "2026-12-17");
-  assert.equal(getDailySeed(afterMidnight), "2026-12-18");
-  assert.equal(isDailySeedFormat("2026-12-17"), true);
-  assert.equal(isDailySeedFormat("k7m2p9"), false);
-  assert.equal(isTodayDailySeed("2026-12-17", beforeMidnight), true);
-  assert.equal(isTodayDailySeed("2026-12-17", afterMidnight), false);
 
-  const g1 = createProblemGenerator(DEFAULT_CONFIG, getDailySeed(beforeMidnight));
-  const g2 = createProblemGenerator(DEFAULT_CONFIG, getDailySeed(afterMidnight));
+  const day1a = getDailySeed(morning);
+  const day1b = getDailySeed(beforeMidnight);
+  const day2 = getDailySeed(afterMidnight);
+
+  assert.equal(day1a, day1b);
+  assert.notEqual(day1a, day2);
+  assert.match(day1a, /^[a-z0-9]{6}$/);
+  assert.match(day2, /^[a-z0-9]{6}$/);
+  assert.ok(!day1a.includes("2026") && !day1a.includes("1217"));
+
+  assert.equal(isTodayDailySeed(day1a, beforeMidnight), true);
+  assert.equal(isTodayDailySeed(day1a, afterMidnight), false);
+
+  const g1 = createProblemGenerator(DEFAULT_CONFIG, day1a);
+  const g2 = createProblemGenerator(DEFAULT_CONFIG, day2);
   assert.notDeepEqual(
     Array.from({ length: 20 }, () => g1().text),
     Array.from({ length: 20 }, () => g2().text)
   );
 
   assert.equal(
-    formatResultText(54, "2026-12-17", DEFAULT_CONFIG),
-    "Setamac Daily 2026-12-17: 54"
+    formatResultText(54, day1a, DEFAULT_CONFIG, { isDaily: true }),
+    `Setamac Daily: 54 | seed: ${day1a}`
   );
   assert.equal(
-    formatResultText(40, "2026-12-17", { ...DEFAULT_CONFIG, duration: 60 }),
-    "Setamac Daily 2026-12-17: 40 (60s \u00b7 + \u2013 \u00d7 \u00f7)"
+    formatResultText(40, day1a, { ...DEFAULT_CONFIG, duration: 60 }, { isDaily: true }),
+    `Setamac Daily: 40 | seed: ${day1a} | 60s \u00b7 + \u2013 \u00d7 \u00f7`
   );
   assert.equal(
     formatResultText(54, "k7m2p9", DEFAULT_CONFIG),

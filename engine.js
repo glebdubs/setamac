@@ -20,20 +20,27 @@ export const MIN_BOUND = -1000000;
 export const MAX_BOUND = 1000000;
 
 const SEED_ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789";
-const DAILY_SEED_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
- * Returns the UTC calendar-day seed (YYYY-MM-DD) shared by all visitors.
+ * Returns the UTC calendar-day key (YYYY-MM-DD).
  */
-export function getDailySeed(date = new Date()) {
+export function getDailyDateKey(date = new Date()) {
   const year = date.getUTCFullYear();
   const month = String(date.getUTCMonth() + 1).padStart(2, "0");
   const day = String(date.getUTCDate()).padStart(2, "0");
   return `${year}-${month}-${day}`;
 }
 
-export function isDailySeedFormat(seed) {
-  return DAILY_SEED_RE.test(String(seed));
+/**
+ * Returns a deterministic, obscured 6-character seed for the UTC calendar day.
+ */
+export function getDailySeed(date = new Date()) {
+  const rng = createRng(`setamac-daily:${getDailyDateKey(date)}`);
+  let code = "";
+  for (let i = 0; i < 6; i++) {
+    code += SEED_ALPHABET[Math.floor(rng() * SEED_ALPHABET.length)];
+  }
+  return code;
 }
 
 export function isTodayDailySeed(seed, date = new Date()) {
@@ -393,12 +400,12 @@ export function formatConfigSummary(config) {
 /**
  * Formats a compact shareable result line for copying to chat.
  */
-export function formatResultText(score, seed, config) {
+export function formatResultText(score, seed, config, { isDaily = false } = {}) {
   const isDefault = isDefaultConfig(config);
-  if (isDailySeedFormat(seed)) {
+  if (isDaily) {
     return isDefault
-      ? `Setamac Daily ${seed}: ${score}`
-      : `Setamac Daily ${seed}: ${score} (${formatConfigSummary(config)})`;
+      ? `Setamac Daily: ${score} | seed: ${seed}`
+      : `Setamac Daily: ${score} | seed: ${seed} | ${formatConfigSummary(config)}`;
   }
   const suffix = isDefault ? `${config.duration}s` : formatConfigSummary(config);
   return `Setamac: ${score} | seed: ${seed} | ${suffix}`;

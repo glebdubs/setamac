@@ -51,6 +51,7 @@ const el = {
   clearStatsBtn: document.getElementById("clear-stats-btn"),
 
   gameView: document.getElementById("game-view"),
+  backToSetupBtn: document.getElementById("back-to-setup-btn"),
   timeLeft: document.getElementById("time-left"),
   liveSeedLabel: document.getElementById("live-seed-label"),
   liveSeed: document.getElementById("live-seed"),
@@ -307,6 +308,7 @@ function finishGame() {
 function showSetup() {
   stopTimer();
   state.active = false;
+  el.answerInput.blur();
   el.gameView.hidden = true;
   el.setupView.hidden = false;
   syncSetupUi();
@@ -424,6 +426,10 @@ el.tryAgainBtn.addEventListener("click", () => {
 
 el.newSeedBtn.addEventListener("click", () => {
   startGame(state.config, generateRandomSeed(), { isDaily: false });
+});
+
+el.backToSetupBtn.addEventListener("click", () => {
+  showSetup();
 });
 
 el.changeSettingsBtn.addEventListener("click", () => {

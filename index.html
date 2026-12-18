@@ -219,11 +219,16 @@
 
     <section id="game-view" class="game-view" hidden aria-live="off">
       <header class="game-bar">
-        <div class="stat">Seconds left: <span id="time-left">120</span></div>
+        <div class="game-bar-left">
+          <button type="button" id="back-to-setup-btn" class="btn-inline game-back-btn">
+            &larr; Setup
+          </button>
+          <div class="stat stat-time">Seconds left: <span id="time-left">120</span></div>
+        </div>
         <div class="stat stat-seed" aria-label="Current seed">
           <span id="live-seed-label">Seed:</span> <code id="live-seed"></code>
         </div>
-        <div class="stat">Score: <span id="score">0</span></div>
+        <div class="stat stat-score">Score: <span id="score">0</span></div>
       </header>
 
       <div id="problem-banner" class="problem-banner">

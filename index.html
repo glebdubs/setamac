@@ -287,6 +287,36 @@
         </div>
 
         <p id="result-stats" class="result-stats" hidden></p>
+
+        <section
+          id="breakdown-section"
+          class="breakdown-section"
+          aria-labelledby="breakdown-title"
+          hidden
+        >
+          <div class="breakdown-header">
+            <h2 id="breakdown-title" class="breakdown-title">Question times</h2>
+            <div class="sort-toggle" role="group" aria-label="Sort questions">
+              <button
+                type="button"
+                id="sort-slowest-btn"
+                class="sort-btn"
+                aria-pressed="true"
+              >
+                Slowest first
+              </button>
+              <button
+                type="button"
+                id="sort-order-btn"
+                class="sort-btn"
+                aria-pressed="false"
+              >
+                Test order
+              </button>
+            </div>
+          </div>
+          <ol id="breakdown-list" class="breakdown-list"></ol>
+        </section>
       </div>
     </section>
 

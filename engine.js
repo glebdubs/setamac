@@ -497,3 +497,23 @@ export function getStatsSummary(stats, date = new Date()) {
     dailyScore,
   };
 }
+
+/**
+ * Returns a sorted copy of completed question timing entries.
+ * mode: "slowest" (longest time first, tie-broken by original order) or "order".
+ */
+export function sortCompletedProblems(items, mode = "slowest") {
+  const copy = [...items];
+  if (mode === "order") {
+    return copy.sort((a, b) => a.index - b.index);
+  }
+  return copy.sort((a, b) => b.durationMs - a.durationMs || a.index - b.index);
+}
+
+/**
+ * Formats a question duration in milliseconds as seconds (e.g. "1.42s").
+ */
+export function formatProblemTime(durationMs) {
+  const seconds = Math.max(0, durationMs) / 1000;
+  return `${seconds.toFixed(2)}s`;
+}

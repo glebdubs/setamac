@@ -5,6 +5,7 @@ import {
   createEmptyStats,
   createProblemGenerator,
   formatConfigSummary,
+  formatProblemTime,
   formatResultText,
   generateRandomSeed,
   getDailySeed,
@@ -16,6 +17,7 @@ import {
   parseStats,
   recordAttempt,
   serializeStateToParams,
+  sortCompletedProblems,
 } from "./engine.js";
 
 function evalDisplayed(text) {
@@ -296,6 +298,37 @@ function evalDisplayed(text) {
   const summary = getStatsSummary(s, new Date("2026-12-17T12:00:00.000Z"));
   assert.equal(summary.average, 17.5);
   assert.equal(summary.dailyScore, 40);
+}
+
+// 12. Completed question sorting and time formatting
+{
+  const items = [
+    { index: 1, text: "2 + 3", answer: 5, durationMs: 850 },
+    { index: 2, text: "7 \u00d7 43", answer: 301, durationMs: 3420 },
+    { index: 3, text: "90 \u00f7 9", answer: 10, durationMs: 850 },
+  ];
+
+  const bySlowest = sortCompletedProblems(items, "slowest");
+  assert.deepEqual(
+    bySlowest.map((i) => i.index),
+    [2, 1, 3]
+  );
+
+  const byOrder = sortCompletedProblems(bySlowest, "order");
+  assert.deepEqual(
+    byOrder.map((i) => i.index),
+    [1, 2, 3]
+  );
+
+  // Original array is not mutated
+  assert.deepEqual(
+    items.map((i) => i.index),
+    [1, 2, 3]
+  );
+
+  assert.equal(formatProblemTime(0), "0.00s");
+  assert.equal(formatProblemTime(850), "0.85s");
+  assert.equal(formatProblemTime(3424), "3.42s");
 }
 
 console.log("All engine tests passed.");

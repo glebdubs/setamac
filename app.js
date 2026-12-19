@@ -6,6 +6,7 @@ import {
   createEmptyStats,
   createProblemGenerator,
   formatConfigSummary,
+  formatProblemTime,
   formatResultText,
   generateRandomSeed,
   getDailyDateKey,
@@ -18,6 +19,7 @@ import {
   parseStats,
   recordAttempt,
   serializeStateToParams,
+  sortCompletedProblems,
 } from "./engine.js";
 
 const el = {
@@ -74,6 +76,10 @@ const el = {
   copyLinkBtn: document.getElementById("copy-link-btn"),
   copyResultBtn: document.getElementById("copy-result-btn"),
   resultStats: document.getElementById("result-stats"),
+  breakdownSection: document.getElementById("breakdown-section"),
+  sortSlowestBtn: document.getElementById("sort-slowest-btn"),
+  sortOrderBtn: document.getElementById("sort-order-btn"),
+  breakdownList: document.getElementById("breakdown-list"),
 };
 
 const state = {
@@ -85,6 +91,9 @@ const state = {
   score: 0,
   stats: createEmptyStats(),
   currentProblem: null,
+  problemStartMs: 0,
+  completedProblems: [],
+  breakdownSort: "slowest",
   nextProblem: null,
   endTimeMs: 0,
   timerId: null,
@@ -227,8 +236,62 @@ function stopTimer() {
 
 function showNextProblem() {
   state.currentProblem = state.nextProblem();
+  state.problemStartMs = performance.now();
   el.problemText.textContent = state.currentProblem.text;
   el.answerInput.value = "";
+}
+
+function renderBreakdown() {
+  const items = state.completedProblems;
+  el.sortSlowestBtn.setAttribute("aria-pressed", String(state.breakdownSort === "slowest"));
+  el.sortOrderBtn.setAttribute("aria-pressed", String(state.breakdownSort === "order"));
+
+  if (items.length === 0) {
+    el.breakdownList.textContent = "";
+    el.breakdownSection.hidden = true;
+    return;
+  }
+
+  const sorted = sortCompletedProblems(items, state.breakdownSort);
+  const maxMs = items.reduce((max, item) => Math.max(max, item.durationMs), 0);
+  const fragment = document.createDocumentFragment();
+
+  for (const item of sorted) {
+    const row = document.createElement("li");
+    row.className = "breakdown-row";
+
+    const indexEl = document.createElement("span");
+    indexEl.className = "breakdown-index";
+    indexEl.textContent = `#${item.index}`;
+
+    const problemEl = document.createElement("span");
+    problemEl.className = "breakdown-problem";
+    problemEl.textContent = `${item.text} `;
+    const answerEl = document.createElement("span");
+    answerEl.className = "breakdown-answer";
+    answerEl.textContent = `= ${item.answer}`;
+    problemEl.appendChild(answerEl);
+
+    const trackEl = document.createElement("div");
+    trackEl.className = "breakdown-track";
+    trackEl.setAttribute("aria-hidden", "true");
+    const barEl = document.createElement("div");
+    barEl.className = "breakdown-bar";
+    const pct = maxMs > 0 ? Math.max(2, (item.durationMs / maxMs) * 100) : 0;
+    barEl.style.width = `${pct.toFixed(1)}%`;
+    trackEl.appendChild(barEl);
+
+    const timeEl = document.createElement("span");
+    timeEl.className = "breakdown-time";
+    timeEl.textContent = formatProblemTime(item.durationMs);
+
+    row.append(indexEl, problemEl, trackEl, timeEl);
+    fragment.appendChild(row);
+  }
+
+  el.breakdownList.textContent = "";
+  el.breakdownList.appendChild(fragment);
+  el.breakdownSection.hidden = false;
 }
 
 function tick() {
@@ -250,6 +313,7 @@ function startGame(config, rawSeed, { isDaily = null, dailyDateKey = null } = {}
   state.isDaily = isDaily === null ? isTodayDailySeed(seed) : Boolean(isDaily);
   state.dailyDateKey = state.isDaily ? dailyDateKey || getDailyDateKey() : null;
   state.score = 0;
+  state.completedProblems = [];
   state.active = true;
   state.nextProblem = createProblemGenerator(config, seed);
   state.endTimeMs = Date.now() + config.duration * 1000;
@@ -270,6 +334,7 @@ function startGame(config, rawSeed, { isDaily = null, dailyDateKey = null } = {}
   el.resultPanel.hidden = true;
   el.gameView.hidden = false;
   el.problemBanner.hidden = false;
+  window.scrollTo(0, 0);
 
   showNextProblem();
   el.answerInput.focus();
@@ -302,6 +367,7 @@ function finishGame() {
   el.dailyBadge.hidden = !state.isDaily;
   el.finalSummary.textContent = formatConfigSummary(state.config);
   renderResultStats();
+  renderBreakdown();
   el.resultPanel.hidden = false;
 }
 
@@ -405,6 +471,13 @@ el.setupForm.addEventListener("submit", (event) => {
 el.answerInput.addEventListener("input", () => {
   if (!state.active || !state.currentProblem) return;
   if (el.answerInput.value.trim() === String(state.currentProblem.answer)) {
+    const durationMs = Math.max(0, performance.now() - state.problemStartMs);
+    state.completedProblems.push({
+      index: state.completedProblems.length + 1,
+      text: state.currentProblem.text,
+      answer: state.currentProblem.answer,
+      durationMs,
+    });
     state.score += 1;
     el.score.textContent = String(state.score);
     showNextProblem();
@@ -434,6 +507,16 @@ el.backToSetupBtn.addEventListener("click", () => {
 
 el.changeSettingsBtn.addEventListener("click", () => {
   showSetup();
+});
+
+el.sortSlowestBtn.addEventListener("click", () => {
+  state.breakdownSort = "slowest";
+  renderBreakdown();
+});
+
+el.sortOrderBtn.addEventListener("click", () => {
+  state.breakdownSort = "order";
+  renderBreakdown();
 });
 
 el.copySeedBtn.addEventListener("click", () => {
